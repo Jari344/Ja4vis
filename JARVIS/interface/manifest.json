@@ -1,0 +1,18 @@
+{
+  "name": "JARVIS AI — Personal Command Center",
+  "short_name": "JARVIS",
+  "description": "Personal AI assistant with voice, automation, memory, and developer tools.",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#030912",
+  "theme_color": "#00d4ff",
+  "orientation": "any",
+  "icons": [
+    {
+      "src": "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 192 192'%3E%3Crect width='192' height='192' rx='36' fill='%23030912'/%3E%3Ccircle cx='96' cy='96' r='64' fill='none' stroke='%2300d4ff' stroke-width='8'/%3E%3Ccircle cx='96' cy='96' r='34' fill='%2300d4ff' fill-opacity='.25' stroke='%234de8ff' stroke-width='5'/%3E%3Ccircle cx='96' cy='96' r='12' fill='%239ff3ff'/%3E%3C/svg%3E",
+      "sizes": "192x192",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    }
+  ]
+}

@@ -1,0 +1,15 @@
+.env
+__pycache__/
+*.py[cod]
+*.db
+*.db-journal
+*.db-wal
+*.db-shm
+.pytest_cache/
+.venv/
+venv/
+cache/
+logs/
+*.mp3
+*.wav
+.DS_Store

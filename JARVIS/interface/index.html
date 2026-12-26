@@ -1,0 +1,548 @@
+<!doctype html>
+<html lang="en" data-theme="cyan">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta name="theme-color" content="#00d4ff" />
+  <title>JARVIS AI — Personal Command Center</title>
+  <link rel="manifest" href="/manifest.json" />
+  <link rel="stylesheet" href="/static/css/jarvis.css" />
+</head>
+<body>
+<div class="app-shell">
+  <!-- Persistent Top Telemetry Bar -->
+  <header class="topbar">
+    <div class="brand">
+      <div class="brand-mark" aria-hidden="true"></div>
+      <div>
+        <div class="brand-title">J.A.R.V.I.S.</div>
+        <div class="brand-sub" id="brandSub">Personal Command Center</div>
+      </div>
+    </div>
+
+    <div class="telemetry-strip">
+      <span class="chip" id="chipStatus"><span class="dot"></span><span id="statusText">ONLINE</span></span>
+      <span class="chip" id="chipProvider">AI: OFFLINE</span>
+      <span class="chip" id="chipDevice">OS: --</span>
+      <span class="chip" id="chipRam">RAM: --</span>
+      <span class="chip" id="chipBattery">BAT: --</span>
+      <span class="chip" id="chipNet">NET: --</span>
+      <span class="chip mono" id="chipClock">--:--:--</span>
+      <button class="estop-btn" id="estopBtn" title="Immediately halt actions, voice, and pending approvals">
+        STOP
+      </button>
+    </div>
+  </header>
+
+  <main class="workspace">
+    <!-- Left / Top Arc Reactor Rail -->
+    <aside class="core-rail">
+      <section class="hud-panel core-card">
+        <div class="reactor-wrap">
+          <canvas id="coreCanvas" width="248" height="248" aria-label="JARVIS Arc Reactor visualizer"></canvas>
+        </div>
+        <div class="core-state" id="coreStateBadge">STANDBY</div>
+
+        <div class="transcript-box">
+          <strong id="transcriptLabel">What JARVIS hears / says</strong>
+          <span id="transcriptText">Ready for voice or text command.</span>
+        </div>
+
+        <div class="core-controls">
+          <button class="mic-btn" id="micToggleBtn">
+            <span id="micIcon">🎙</span>
+            <span id="micLabel">ACTIVATE MIC</span>
+          </button>
+          <button class="btn ghost" id="contToggleBtn" title="Toggle continuous wake-word listening">Wake Loop: OFF</button>
+          <button class="btn ghost" id="stopSpeakBtn" title="Interrupt JARVIS speech">Mute / Cut</button>
+          <button class="btn" id="quickBriefBtn">Daily Briefing</button>
+          <button class="btn" id="newChatBtn">New Channel</button>
+        </div>
+      </section>
+
+      <section class="hud-panel quick-stats">
+        <h3 class="section-title">Telemetry <span>LIVE</span></h3>
+        <div class="stat-row">
+          <div class="stat-row-head"><span>MEMORY (RAM)</span><span id="ramDetail">--</span></div>
+          <div class="meter"><div id="ramBar" style="width:0%"></div></div>
+        </div>
+        <div class="stat-row">
+          <div class="stat-row-head"><span>STORAGE</span><span id="diskDetail">--</span></div>
+          <div class="meter"><div id="diskBar" style="width:0%"></div></div>
+        </div>
+        <div class="stat-row">
+          <div class="stat-row-head"><span>BATTERY</span><span id="batDetail">--</span></div>
+          <div class="meter"><div id="batBar" style="width:0%"></div></div>
+        </div>
+        <div class="muted mono" id="sysExtraLine">Uptime: -- · Tools: --</div>
+      </section>
+    </aside>
+
+    <!-- Main Command Center Bay -->
+    <section class="main-bay">
+      <div class="stop-banner hidden" id="stopBanner">
+        <div><strong>EMERGENCY STOP ACTIVE:</strong> All automated tasks, commands, and voice listeners are halted.</div>
+        <button class="btn ok sm" id="resumeBtn">Resume Systems</button>
+      </div>
+
+      <nav class="tab-bar" role="tablist">
+        <button class="tab-btn active" data-tab="hud">HUD & Chat</button>
+        <button class="tab-btn" data-tab="personal">Personal</button>
+        <button class="tab-btn" data-tab="files">Files & Auto</button>
+        <button class="tab-btn" data-tab="dev">Developer</button>
+        <button class="tab-btn" data-tab="memory">Memory</button>
+        <button class="tab-btn" data-tab="security">Security <span class="badge hidden" id="approvalBadge">0</span></button>
+        <button class="tab-btn" data-tab="settings">Settings</button>
+      </nav>
+
+      <!-- TAB 1: HUD & CHAT -->
+      <div class="view-pane active" id="view-hud">
+        <div id="inlineApprovals"></div>
+
+        <section class="hud-panel chat-panel">
+          <div class="chat-header">
+            <div class="row wrap">
+              <select id="convoSelect" style="width:auto;min-width:160px;"></select>
+              <button class="btn ghost sm" id="clearChatBtn">Clear</button>
+            </div>
+            <div class="row wrap">
+              <label class="row muted" style="gap:5px;cursor:pointer;">
+                <input type="checkbox" id="autoSpeakCheck" checked style="width:auto;" />
+                Auto-Speak
+              </label>
+              <span class="chip" id="langChip">EN/HI</span>
+            </div>
+          </div>
+
+          <div class="chat-messages" id="chatMessages"></div>
+
+          <div class="quick-prompts">
+            <button class="btn ghost sm quick-cmd" data-cmd="Daily briefing">Briefing</button>
+            <button class="btn ghost sm quick-cmd" data-cmd="System info">System Info</button>
+            <button class="btn ghost sm quick-cmd" data-cmd="Weather">Weather</button>
+            <button class="btn ghost sm quick-cmd" data-cmd="Show reminders">Reminders</button>
+            <button class="btn ghost sm quick-cmd" data-cmd="Show todos">To-Dos</button>
+            <button class="btn ghost sm quick-cmd" data-cmd="List files">Workspace Files</button>
+            <button class="btn ghost sm quick-cmd" data-cmd="Git status">Git Status</button>
+            <button class="btn ghost sm quick-cmd" data-cmd="नमस्ते जार्विस, समय क्या हुआ है?">Hindi Test</button>
+          </div>
+
+          <form class="chat-composer" id="chatForm">
+            <input type="text" id="chatInput" placeholder="Command JARVIS in English or Hindi (or tap Mic)..." autocomplete="off" />
+            <button type="submit" class="btn primary" id="sendBtn">Send</button>
+          </form>
+        </section>
+      </div>
+
+      <!-- TAB 2: PERSONAL ASSISTANT -->
+      <div class="view-pane" id="view-personal">
+        <div class="grid-2">
+          <section class="hud-panel card-pad stack">
+            <h3 class="section-title">Daily Briefing <button class="btn sm" id="refreshBriefBtn">Refresh</button></h3>
+            <div id="briefingOutput" class="msg-body muted">Tap Refresh to generate your live briefing.</div>
+          </section>
+
+          <section class="hud-panel card-pad stack">
+            <h3 class="section-title">Weather & Web Search</h3>
+            <div class="row">
+              <input id="weatherCityInput" placeholder="City (blank = default city)" />
+              <button class="btn" id="weatherBtn">Weather</button>
+            </div>
+            <div id="weatherOutput" class="muted">Live weather via Open-Meteo (no API key) or OpenWeatherMap.</div>
+            <div class="row" style="margin-top:6px;">
+              <input id="searchQueryInput" placeholder="Search the web..." />
+              <button class="btn" id="searchBtn">Search</button>
+            </div>
+            <div id="searchResults" class="stack"></div>
+          </section>
+        </div>
+
+        <div class="grid-2">
+          <section class="hud-panel card-pad stack">
+            <h3 class="section-title">Reminders</h3>
+            <div class="stack">
+              <input id="remTitle" placeholder="Remind me to..." />
+              <div class="row">
+                <input id="remDue" type="datetime-local" />
+                <select id="remRec" style="max-width:120px;">
+                  <option value="none">Once</option>
+                  <option value="daily">Daily</option>
+                  <option value="weekly">Weekly</option>
+                </select>
+                <button class="btn primary" id="addRemBtn">Add</button>
+              </div>
+            </div>
+            <div id="remindersList" class="stack"></div>
+          </section>
+
+          <section class="hud-panel card-pad stack">
+            <h3 class="section-title">To-Do List</h3>
+            <div class="row">
+              <input id="todoTitle" placeholder="New task..." />
+              <select id="todoPriority" style="max-width:110px;">
+                <option value="normal">Normal</option>
+                <option value="low">Low</option>
+                <option value="high">High</option>
+                <option value="urgent">Urgent</option>
+              </select>
+              <button class="btn primary" id="addTodoBtn">Add</button>
+            </div>
+            <div id="todosList" class="stack"></div>
+          </section>
+        </div>
+
+        <div class="grid-2">
+          <section class="hud-panel card-pad stack">
+            <h3 class="section-title">Notes <input id="noteSearch" placeholder="Filter..." style="max-width:150px;padding:4px 8px;" /></h3>
+            <input id="noteTitle" placeholder="Note title" />
+            <textarea id="noteContent" rows="2" placeholder="Write a note..."></textarea>
+            <button class="btn primary" id="addNoteBtn">Save Note</button>
+            <div id="notesList" class="stack"></div>
+          </section>
+
+          <section class="hud-panel card-pad stack">
+            <h3 class="section-title">Calendar <a class="btn sm ghost" href="/api/personal/calendar/export.ics" style="text-decoration:none;">Export .ICS</a></h3>
+            <input id="evTitle" placeholder="Event title" />
+            <div class="row">
+              <input id="evStart" type="datetime-local" />
+              <input id="evLoc" placeholder="Location" />
+            </div>
+            <button class="btn primary" id="addEvBtn">Add Event</button>
+            <div id="eventsList" class="stack"></div>
+            <details>
+              <summary class="muted" style="cursor:pointer;">Import .ICS Calendar Data</summary>
+              <div class="stack" style="margin-top:6px;">
+                <textarea id="icsInput" rows="3" class="mono" placeholder="Paste BEGIN:VCALENDAR... text"></textarea>
+                <button class="btn sm" id="importIcsBtn">Import ICS</button>
+              </div>
+            </details>
+          </section>
+        </div>
+      </div>
+
+      <!-- TAB 3: FILES & AUTOMATION -->
+      <div class="view-pane" id="view-files">
+        <div class="grid-2">
+          <section class="hud-panel card-pad stack">
+            <h3 class="section-title">File Manager (Sandboxed) <button class="btn sm" id="organizeBtn">Organize (Approval)</button></h3>
+            <div class="row">
+              <input id="filePathInput" placeholder="Directory path (blank = workspace)" />
+              <button class="btn" id="fileGoBtn">Open</button>
+              <button class="btn ghost" id="fileUpBtn">Up</button>
+            </div>
+            <div class="row">
+              <input id="newFileName" placeholder="new_file.txt" />
+              <button class="btn sm" id="createFileBtn">New File</button>
+              <button class="btn sm ghost" id="newFolderBtn">New Folder</button>
+            </div>
+            <div id="filesList" class="stack" style="max-height:290px;overflow-y:auto;"></div>
+            <pre class="pre-out hidden" id="filePreview"></pre>
+          </section>
+
+          <section class="hud-panel card-pad stack">
+            <h3 class="section-title">Device Controls & App Launcher</h3>
+            <div id="appsGrid" class="row wrap"></div>
+            <div class="row">
+              <input id="openUrlInput" placeholder="https://example.com" />
+              <button class="btn" id="openUrlBtn">Open URL</button>
+            </div>
+            <div class="row">
+              <input id="notifInput" placeholder="Notification text..." />
+              <button class="btn" id="sendNotifBtn">Notify</button>
+            </div>
+            <div class="row">
+              <span class="muted" style="min-width:60px;">Volume:</span>
+              <input id="volumeSlider" type="range" min="0" max="15" value="8" />
+              <button class="btn sm" id="setVolumeBtn">Set</button>
+            </div>
+            <div class="row wrap">
+              <button class="btn sm" id="clipReadBtn">Read Clipboard</button>
+              <button class="btn sm" id="clipWriteBtn">Copy Last Reply</button>
+              <button class="btn sm ghost" id="screenshotBtn">Screenshot</button>
+            </div>
+            <div id="deviceActionOut" class="muted mono"></div>
+          </section>
+        </div>
+
+        <div class="grid-2">
+          <section class="hud-panel card-pad stack">
+            <h3 class="section-title">Automation Workflows</h3>
+            <div class="row">
+              <input id="wfName" placeholder="Workflow name" />
+              <select id="wfStepType" style="max-width:150px;">
+                <option value="notify">Notify</option>
+                <option value="create_todo">Create To-Do</option>
+                <option value="create_note">Create Note</option>
+                <option value="open_url">Open URL</option>
+                <option value="command">Allowlisted Cmd</option>
+                <option value="organize_files">Organize Files</option>
+              </select>
+            </div>
+            <div class="row">
+              <input id="wfParam" placeholder="Message / title / URL / command" />
+              <select id="wfSched" style="max-width:110px;">
+                <option value="manual">Manual</option>
+                <option value="interval">Every N min</option>
+                <option value="daily">Daily HH:MM</option>
+              </select>
+              <input id="wfSchedVal" placeholder="e.g. 60" style="max-width:85px;" />
+              <button class="btn primary sm" id="addWfBtn">Create</button>
+            </div>
+            <div id="workflowsList" class="stack"></div>
+          </section>
+
+          <section class="hud-panel card-pad stack">
+            <h3 class="section-title">Allowlisted Terminal</h3>
+            <div class="muted">Single non-destructive commands only. Executed with <code>shell=False</code> and approval check.</div>
+            <div class="row">
+              <input id="cmdInput" class="mono" placeholder="e.g. ls -la  |  git status  |  python3 --version" />
+              <button class="btn primary" id="runCmdBtn">Run</button>
+            </div>
+            <pre class="pre-out" id="cmdOutput">Command output will appear here.</pre>
+            <details>
+              <summary class="muted" style="cursor:pointer;">View Allowed Commands</summary>
+              <pre class="pre-out" id="allowlistOut"></pre>
+            </details>
+          </section>
+        </div>
+      </div>
+
+      <!-- TAB 4: DEVELOPER MODE -->
+      <div class="view-pane" id="view-dev">
+        <div class="grid-2">
+          <section class="hud-panel card-pad stack">
+            <h3 class="section-title">Project Scaffolder</h3>
+            <div class="row">
+              <input id="projName" placeholder="my_jarvis_app" />
+              <select id="projTemplate">
+                <option value="python-cli">Python CLI</option>
+                <option value="fastapi-api">FastAPI API</option>
+                <option value="web-app">Web App (HTML/CSS/JS)</option>
+                <option value="android-kivy-app">Android / Termux Kivy</option>
+              </select>
+              <button class="btn primary" id="scaffoldBtn">Create</button>
+            </div>
+            <div id="scaffoldOut" class="muted mono"></div>
+          </section>
+
+          <section class="hud-panel card-pad stack">
+            <h3 class="section-title">Git & Test Integration</h3>
+            <div class="row wrap">
+              <button class="btn sm" id="gitStatusBtn">Git Status</button>
+              <button class="btn sm" id="gitLogBtn">Git Log</button>
+              <button class="btn sm" id="gitDiffBtn">Git Diff</button>
+              <button class="btn sm primary" id="runTestsBtn">Run Pytest</button>
+            </div>
+            <div class="row">
+              <input id="gitCommitMsg" placeholder="Commit message..." />
+              <button class="btn sm" id="gitCommitBtn">Commit (Approval)</button>
+            </div>
+            <pre class="pre-out" id="gitOut">Git / test output will appear here.</pre>
+          </section>
+        </div>
+
+        <section class="hud-panel card-pad stack">
+          <h3 class="section-title">Code Workbench (Syntax Check & Diff-Reviewed Edit)</h3>
+          <div class="row">
+            <input id="devFilePath" placeholder="workspace/demo.py (load or save path)" />
+            <button class="btn sm" id="devLoadFileBtn">Load</button>
+            <button class="btn sm" id="devSyntaxBtn">Check Python Syntax</button>
+            <button class="btn sm primary" id="devProposeEditBtn">Propose Edit (Approval)</button>
+            <button class="btn sm ghost" id="devExplainBtn">Ask AI to Explain</button>
+          </div>
+          <textarea id="devCodeEditor" rows="10" class="mono" placeholder="# Paste or load code here..."></textarea>
+          <pre class="pre-out" id="devOut">Syntax results or unified diff preview will appear here.</pre>
+        </section>
+      </div>
+
+      <!-- TAB 5: MEMORY -->
+      <div class="view-pane" id="view-memory">
+        <section class="hud-panel card-pad stack">
+          <h3 class="section-title">Add Approved Memory / Preference</h3>
+          <div class="row wrap">
+            <input id="memKey" placeholder="Key (e.g. Preferred language)" style="flex:1;min-width:150px;" />
+            <select id="memCat" style="max-width:150px;">
+              <option value="preference">Preference</option>
+              <option value="fact">Fact</option>
+              <option value="project">Project</option>
+            </select>
+            <input id="memContent" placeholder="Value to remember..." style="flex:2;min-width:200px;" />
+            <button class="btn primary" id="addMemBtn">Save</button>
+          </div>
+        </section>
+
+        <section class="hud-panel card-pad stack">
+          <h3 class="section-title">Stored Memories <button class="btn sm ghost" id="refreshMemBtn">Refresh</button></h3>
+          <div id="memoriesList" class="stack"></div>
+        </section>
+      </div>
+
+      <!-- TAB 6: SECURITY & AUDIT LOGS -->
+      <div class="view-pane" id="view-security">
+        <section class="hud-panel card-pad stack">
+          <h3 class="section-title">Pending Permission Approvals <button class="btn sm ghost" id="refreshSecBtn">Refresh</button></h3>
+          <div id="approvalsList" class="stack"></div>
+        </section>
+
+        <section class="hud-panel card-pad stack">
+          <h3 class="section-title">Task Execution & Security Audit Log</h3>
+          <div class="row">
+            <select id="auditCatFilter" style="max-width:160px;">
+              <option value="">All Categories</option>
+              <option value="brain">Brain</option>
+              <option value="command">Command</option>
+              <option value="files">Files</option>
+              <option value="approval">Approval</option>
+              <option value="security">Security</option>
+              <option value="automation">Automation</option>
+              <option value="developer">Developer</option>
+              <option value="settings">Settings</option>
+            </select>
+            <button class="btn sm" id="filterAuditBtn">Apply</button>
+          </div>
+          <div class="table-wrap">
+            <table class="data-table">
+              <thead><tr><th>Time</th><th>Category</th><th>Action</th><th>Status</th><th>Risk</th><th>Details</th></tr></thead>
+              <tbody id="auditTableBody"></tbody>
+            </table>
+          </div>
+        </section>
+
+        <section class="hud-panel card-pad stack">
+          <h3 class="section-title">Device Capability Matrix</h3>
+          <div class="table-wrap">
+            <table class="data-table">
+              <thead><tr><th>Feature</th><th>Status</th><th>Provider</th><th>Note / Alternative</th></tr></thead>
+              <tbody id="capsTableBody"></tbody>
+            </table>
+          </div>
+        </section>
+      </div>
+
+      <!-- TAB 7: SETTINGS -->
+      <div class="view-pane" id="view-settings">
+        <div class="grid-2">
+          <section class="hud-panel card-pad stack">
+            <h3 class="section-title">AI Brain & Provider</h3>
+            <div class="field">
+              <label>Active Provider</label>
+              <select id="setProvider">
+                <option value="offline">Offline Local Engine (no API key)</option>
+                <option value="gemini">Google Gemini</option>
+                <option value="openai">OpenAI</option>
+                <option value="openai_compatible">OpenAI-Compatible (Groq / OpenRouter / DeepSeek)</option>
+                <option value="anthropic">Anthropic Claude</option>
+                <option value="ollama">Local Ollama</option>
+              </select>
+            </div>
+            <div class="row">
+              <div class="field" style="flex:1;"><label>Gemini Model</label><input id="setGeminiModel" /></div>
+              <div class="field" style="flex:1;"><label>OpenAI Model</label><input id="setOpenaiModel" /></div>
+            </div>
+            <div class="field"><label>OpenAI-Compatible Base URL</label><input id="setCompatUrl" /></div>
+            <div class="row">
+              <div class="field" style="flex:1;"><label>Compatible Model</label><input id="setCompatModel" /></div>
+              <div class="field" style="flex:1;"><label>Anthropic Model</label><input id="setAnthropicModel" /></div>
+            </div>
+            <div class="row">
+              <div class="field" style="flex:1;"><label>Ollama URL</label><input id="setOllamaUrl" /></div>
+              <div class="field" style="flex:1;"><label>Ollama Model</label><input id="setOllamaModel" /></div>
+            </div>
+            <div class="row">
+              <button class="btn primary" id="saveAiBtn">Save AI Config</button>
+              <button class="btn" id="testProviderBtn">Test Connection</button>
+            </div>
+            <div id="providerTestOut" class="muted mono"></div>
+          </section>
+
+          <section class="hud-panel card-pad stack">
+            <h3 class="section-title">API Keys (Stored in .env Only — Masked)</h3>
+            <div id="secretsList" class="stack"></div>
+          </section>
+        </div>
+
+        <div class="grid-2">
+          <section class="hud-panel card-pad stack">
+            <h3 class="section-title">Voice & Language</h3>
+            <div class="row">
+              <div class="field" style="flex:1;">
+                <label>Recognition Language</label>
+                <select id="setLang">
+                  <option value="en-IN">English (India)</option>
+                  <option value="en-US">English (US)</option>
+                  <option value="en-GB">English (UK)</option>
+                  <option value="hi-IN">Hindi (India)</option>
+                  <option value="auto">Auto (EN/HI)</option>
+                </select>
+              </div>
+              <div class="field" style="flex:1;">
+                <label>Wake Word</label>
+                <input id="setWakeWord" placeholder="hey jarvis" />
+              </div>
+            </div>
+            <div class="row">
+              <div class="field" style="flex:1;"><label>English Voice</label><select id="setVoiceEn"></select></div>
+              <div class="field" style="flex:1;"><label>Hindi Voice</label><select id="setVoiceHi"></select></div>
+            </div>
+            <div class="row">
+              <div class="field" style="flex:1;">
+                <label>TTS Engine</label>
+                <select id="setTtsProvider">
+                  <option value="auto">Auto (edge-tts → OS → Browser)</option>
+                  <option value="edge-tts">Edge Neural TTS</option>
+                  <option value="browser">Browser SpeechSynthesis</option>
+                  <option value="termux">Termux:API TTS</option>
+                </select>
+              </div>
+              <div class="field" style="flex:1;">
+                <label>Speech Speed (<span id="speedVal">1.0x</span>)</label>
+                <input id="setSpeechRate" type="range" min="0.6" max="1.6" step="0.05" value="1.0" />
+              </div>
+            </div>
+            <div class="toggle-row"><span>Allow Microphone Access</span><input type="checkbox" id="setMicAllowed" /></div>
+            <div class="toggle-row"><span>Enable Wake Word ("Hey Jarvis")</span><input type="checkbox" id="setWakeEnabled" /></div>
+            <div class="toggle-row"><span>Interrupt Speech When User Talks</span><input type="checkbox" id="setInterrupt" /></div>
+            <div class="toggle-row"><span>Auto-Speak Replies</span><input type="checkbox" id="setAutoSpeak" /></div>
+            <button class="btn primary" id="saveVoiceBtn">Save Voice Settings</button>
+          </section>
+
+          <section class="hud-panel card-pad stack">
+            <h3 class="section-title">Permissions, Memory & Theme</h3>
+            <div class="row">
+              <div class="field" style="flex:1;">
+                <label>HUD Theme</label>
+                <select id="setTheme">
+                  <option value="cyan">Arc Cyan</option>
+                  <option value="gold">Stark Gold</option>
+                  <option value="emerald">Shield Emerald</option>
+                  <option value="stealth">Stealth Blue</option>
+                </select>
+              </div>
+              <div class="field" style="flex:1;">
+                <label>Default Weather City</label>
+                <input id="setDefaultCity" />
+              </div>
+            </div>
+            <div class="toggle-row"><span>Require Approval: Delete Files</span><input type="checkbox" id="permDel" /></div>
+            <div class="toggle-row"><span>Require Approval: Overwrite Files</span><input type="checkbox" id="permOvr" /></div>
+            <div class="toggle-row"><span>Require Approval: Code Edits</span><input type="checkbox" id="permEdit" /></div>
+            <div class="toggle-row"><span>Require Approval: Terminal Commands</span><input type="checkbox" id="permCmd" /></div>
+            <div class="toggle-row"><span>Require Approval: Clipboard Access</span><input type="checkbox" id="permClip" /></div>
+            <div class="toggle-row"><span>Require Approval: Workflows</span><input type="checkbox" id="permWf" /></div>
+            <div class="toggle-row"><span>Require Approval: Permanent Memories</span><input type="checkbox" id="memReqAppr" /></div>
+            <div class="toggle-row"><span>Enable Background Scheduler</span><input type="checkbox" id="autoSched" /></div>
+            <button class="btn primary" id="savePermsBtn">Save Security & Theme</button>
+          </section>
+        </div>
+      </div>
+    </section>
+  </main>
+</div>
+
+<div class="toast-container" id="toasts"></div>
+
+<script src="/static/js/core-visual.js"></script>
+<script src="/static/js/voice.js"></script>
+<script src="/static/js/app.js"></script>
+</body>
+</html>
